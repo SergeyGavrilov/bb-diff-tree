@@ -8,7 +8,7 @@
 .dt-icon { width: 16px; height: 16px; flex-shrink: 0; }
 .dt-toolbar, .dt-file-header, .dt-view-toolbar, .dt-tree-toolbar { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
 .dt-toolbar { min-height: 52px; padding: 10px 12px; gap: 12px; flex-wrap: nowrap; }
-.dt-select, .dt-count-control input { background: var(--background); border: 1px solid var(--border); border-radius: 6px; height: 32px; padding: 3px 8px; min-width: 0; }
+.dt-select { background: var(--background); border: 1px solid var(--border); border-radius: 6px; height: 32px; padding: 3px 8px; min-width: 0; }
 .dt-action, .dt-tree-toolbar button, .dt-open { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; flex-shrink: 0; }
 .dt-browser { display: flex; flex: 1; min-height: 0; }
 .dt-sidebar { width: 36%; min-width: 240px; max-width: 440px; display: flex; flex-direction: column; border-right: 1px solid var(--border); resize: horizontal; overflow: hidden; }
@@ -74,8 +74,7 @@
 .dt-worktree-toggle + .dt-refresh { margin-left: 0; }
 .dt-view-toolbar > span { margin-right: auto; }
 .dt-view-toolbar { flex-wrap: wrap; }
-.dt-count-control { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; white-space: nowrap; }
-.dt-count-control input { width: 60px; }
+.dt-range-control { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; font-size: 12px; white-space: nowrap; }
 .dt-commit-select { flex: 1; min-width: 80px; width: 100%; }
 .dt-context { margin: 0; padding: 6px 12px; font-size: 11px; color: var(--muted-foreground); border-bottom: 1px solid var(--border); }
 .dt-text-action { width: auto; gap: 6px; padding: 6px 10px; font-size: 12px !important; }
@@ -100,3 +99,21 @@
 @media (prefers-reduced-motion: reduce) {
   .dt-diff-skeleton, .dt-diff-reveal-smooth { animation: none; }
 }
+
+.dt-image-preview { padding: 12px; }
+.dt-image-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: var(--muted-foreground); font-size: 12px; }
+.dt-image-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.dt-image-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dt-image-card { margin: 0; min-width: 0; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+.dt-image-card figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.dt-image-card figcaption span { color: var(--muted-foreground); font-size: 11px; }
+.dt-image-canvas { min-height: 160px; max-height: 70vh; overflow: auto; padding: 12px; background-color: var(--background); background-image: conic-gradient(color-mix(in srgb, var(--foreground) 9%, transparent) 25%, transparent 0 50%, color-mix(in srgb, var(--foreground) 9%, transparent) 0 75%, transparent 0); background-size: 16px 16px; }
+.dt-image-canvas img { display: block; max-width: none; height: auto; }
+.dt-image-fit { display: flex; align-items: center; justify-content: center; }
+.dt-image-fit img { max-width: 100%; max-height: 60vh; object-fit: contain; }
+@container (max-width: 760px) { .dt-image-pair { grid-template-columns: minmax(0, 1fr); } }
+
+.dt-source-code { min-width: 0; }
+.dt-source-plain { display: grid; grid-template-columns: max-content minmax(max-content, 1fr); font: var(--diffs-font-size, 12px) / var(--diffs-line-height, 18px) ui-monospace, monospace; }
+.dt-source-plain pre { margin: 0; padding: 12px; font: inherit; white-space: pre; }
+.dt-source-numbers { color: var(--muted-foreground); text-align: right; border-right: 1px solid var(--border); user-select: none; }

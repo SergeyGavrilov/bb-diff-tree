@@ -10,8 +10,9 @@ Diff Tree adds a thread panel to [BB](https://getbb.app) with a searchable file 
 
 - **A directory tree for changes.** Collapse folders, search current and previous paths, and see file statuses and aggregate additions/deletions.
 - **Worktree browsing.** Toggle the Worktree button to browse current files, including unchanged files, and read their source beside the tree. Changed files retain their comparison badges and can switch between Diff and File.
-- **Four comparison scopes.** Review all branch changes, the working copy, the last 1–100 commits, or one selected commit.
+- **Four comparison scopes.** Review all branch changes, the working copy, a range from a chosen commit through HEAD, or one selected commit.
 - **Searchable comparison branches.** Use BB's branch picker with an automatic default based on the recorded creation branch when available.
+- **Image comparisons.** Preview Before/After versions of PNG, JPEG, GIF, WebP, BMP, ICO, AVIF and SVG files, with dimensions, transparency backgrounds and Fit / 100% zoom. SVG files also offer a text diff.
 - **Unified and split diffs.** Syntax highlighting follows BB's code theme. Expand unchanged lines upwards or downwards in configurable steps (30 lines by default), or reveal an entire gap.
 - **Code in your chat draft.** Click a line number, Shift-click to extend, or drag across line numbers; then choose **Add to chat**. Quotes include the path, line coordinates, and comparison revision.
 - **File mentions.** Use the button beside the filename or Cmd/Ctrl+click a tree file. Both append a workspace mention without sending the message.
@@ -51,12 +52,24 @@ Git installs build the plugin through BB; Node and npm are only needed when deve
 | --- | --- |
 | **All changes** | The branch and working copy relative to the selected comparison branch. Before the first commit, shows staged, unstaged, and untracked files. |
 | **Uncommitted** | Staged, unstaged, and untracked changes together. |
-| **Recent commits** | One combined diff of the last 1–100 first-parent commits, excluding working-copy changes. Set **Last 1 commit** or **Last 2 commits** for those ranges. |
+| **Recent commits** | One combined diff from a chosen starting commit through HEAD, including the chosen commit and excluding working-copy changes. The **From** picker lists up to 200 first-parent commits by SHA, subject, and author. Choose HEAD for the last commit or its predecessor for the last two. |
 | **Single commit** | The chosen commit against its first parent. The picker lists up to 200 recent first-parent commits by SHA, subject, and author. |
+
+Recent-commit ranges include their starting commit and stay anchored to its SHA as new commits arrive. Older saved Last N choices are migrated once. If the selected start leaves the current branch history, choose another commit from the picker.
 
 **Base** applies immediately. The Auto badge explains where its default came from; a manual choice can be reset. Automatic selection prefers the creation branch recorded by BB, then the configured comparison, then the repository default. Git does not reliably retain a parent branch's name, so branches created outside BB may require manual selection.
 
 The sidebar resizes horizontally in wide panels and moves above the diff in narrow panels. Search temporarily expands matching folders. Refresh manually or return to the app to update changes; selection, search, and collapsed folders survive refresh.
+
+Comparison scope, starting commit, selected single commit, manual base branch, Worktree mode, Unified/Split override, and Diff/File preview are remembered separately for each thread. The selected file, path search, and folder expansion are also remembered independently for Changes and Full tree. Choices are stored in this browser's local storage and survive switching chats, reopening the panel, and restarting BB; they do not sync between devices. Only UI choices and relative paths are stored, not file contents. A fresh file navigation from chat still switches to All changes, reveals the requested file, and clears the relevant path filters. Returning to the thread does not replay an older navigation. If local storage is unavailable, choices remain available for the current app session.
+
+### Image previews
+
+Selecting a supported image shows **Before** and **After** beside each other (stacked in narrow panels). Added or deleted files show the available version and mark the absent side. Transparent areas use a checkerboard; dimensions and file sizes appear after loading. Choose **Fit** or **100%** for intrinsic-size scrolling. Animated formats use the browser's normal image playback. SVG files have an **Image / Text diff** switch; SVG previews are loaded as images, never inserted into the page as markup.
+
+All changes and Uncommitted compare the pinned base or HEAD with the working copy. Recent commits and Single commit read both images from their pinned Git revisions, including the previous path of renamed files. File mode and the full Worktree tree preview the current working-copy image, even during historical comparisons. Non-image binary files retain the binary notice.
+
+Previews are limited to **2 MiB per side** and supported browser decoders. Oversized, malformed or unavailable sides show a notice while the other side remains visible. The existing Open file action is available for working-copy files. No image processing service, new dependency or repository write is used.
 
 ### Shortcuts and chat
 
@@ -76,7 +89,7 @@ Chat actions append to the existing draft and focus the composer. They never sub
 
 Available since v0.1.2. Use **Worktree** beside Refresh to switch from changed paths to the current thread's worktree. Its badge shows **Diff** for changed paths or **Full tree** for the whole worktree. Click it again to return to the changes list. Folders start collapsed in this mode, search reveals matching paths, and both modes keep their own folder expansion state.
 
-Unchanged files open in the source viewer with BB's syntax highlighting and line numbers. Changed files keep their comparison badges and default to the selected diff; choose **File** to read the complete working-copy content, or **Diff** to return. The File preview always reads the live working copy, including when comparing historical commits. The header's file mention and Cmd/Ctrl+click in the tree also work for unchanged files. A chat target outside the diff offers **View in worktree**.
+Unchanged files open in the source viewer with BB's syntax highlighting and line numbers. The preview keeps a complete row model while scrolling; files over 10,000 lines use plain text with line numbers. Changed files keep their comparison badges and default to the selected diff; choose **File** to read the complete working-copy content, or **Diff** to return. The File preview always reads the live working copy, including when comparing historical commits. The header's file mention and Cmd/Ctrl+click in the tree also work for unchanged files. A chat target outside the diff offers **View in worktree**.
 
 The list uses the environment's host and honors Git ignore rules, with BB's dependency/cache exclusions. Tracked and non-ignored untracked files, including hidden files, are included; symlinks and `.git` internals are excluded. Deleted paths remain in Changes and are absent from the live tree. BB returns at most 10,000 paths per query; a partial-list notice prompts you to search for files outside that result. Source previews are loaded on selection and limited to 512 KiB; binary, empty, oversized, and unreadable files show an appropriate notice. The Open file button remains available.
 
@@ -106,7 +119,7 @@ Workspace metadata and branch/working-copy diffs use the public BB SDK. Committe
 
 Historical patches and context are pinned to object IDs. Full versions must match the patch before unchanged lines can expand; refresh if the working copy changes during loading. Context is limited to **512 KiB per version**. Binary files, large files, unavailable context, and truncated results show notices while supported patches remain readable.
 
-Commit history is limited to 200 entries, recent ranges to 100 commits, a committed file list to 10,000 files, and Git command output to 4 MiB. Line quotes contain at most 500 diff rows. Preferences are stored by BB; chat navigation targets are kept only for the current app session. The plugin adds no telemetry, background polling, or external icon requests.
+Commit history and starting-commit ranges are limited to 200 first-parent entries, a committed file list to 10,000 files, and Git command output to 4 MiB. Line quotes contain at most 500 diff rows. Preferences are stored by BB; chat navigation targets are kept only for the current app session. The plugin adds no telemetry, background polling, or external icon requests.
 
 ## Development
 

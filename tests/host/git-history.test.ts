@@ -25,6 +25,34 @@ it("returns an empty history before the first commit", async () => {
   expect(await history(path)).toEqual({ commits: [], hasMore: false });
   await expect(committedChanges(path, { kind: "recent", count: 1 })).rejects.toThrow("No commits yet");
 });
+it("includes the chosen starting commit through HEAD and keeps that start after new commits", async () => {
+  const path = repo();
+  const base = commit(path, "base.txt", "base\n", "Base");
+  const start = commit(path, "file.txt", "first\n", "First change");
+  const tip = commit(path, "file.txt", "second\n", "Second change");
+  writeFileSync(join(path, "file.txt"), "dirty\n");
+  const selected = await committedChanges(path, { kind: "since", sha: start });
+  expect(selected).toMatchObject({ from: base, to: tip });
+  expect(selected.files.map(file => file.path)).toEqual(["file.txt"]);
+  expect(await committedContents(path, { ...selected, path: "file.txt", previousPath: null })).toEqual({ old: "", next: "second\n" });
+  const next = commit(path, "next.txt", "next\n", "Another commit");
+  const refreshed = await committedChanges(path, { kind: "since", sha: start });
+  expect(refreshed).toMatchObject({ from: base, to: next });
+  expect(refreshed.files.map(file => file.path)).toEqual(["file.txt", "next.txt"]);
+  const all = await committedChanges(path, { kind: "since", sha: base });
+  expect(all.files.map(file => file.path)).toEqual(["base.txt", "file.txt", "next.txt"]);
+  const latest = await committedChanges(path, { kind: "since", sha: next });
+  expect(latest).toMatchObject({ from: tip, to: next });
+});
+
+it("rejects a starting commit outside the current first-parent history", async () => {
+  const path = repo(); commit(path, "base.txt", "base\n", "Base");
+  git(path, "checkout", "-b", "side");
+  const side = commit(path, "side.txt", "side\n", "Side");
+  git(path, "checkout", "main");
+  git(path, "merge", "--no-ff", "side", "-m", "Merge");
+  await expect(committedChanges(path, { kind: "since", sha: side })).rejects.toThrow(/starting commit/i);
+});
 it("returns named commits and a combined last-two diff excluding working-copy changes", async () => {
   const path = repo();
   commit(path, "base.txt", "base\n", "Base");
@@ -82,6 +110,7 @@ it("uses first-parent history for merge commits", async () => {
 it("rejects invalid revisions, counts and escaping paths at the host contract", () => {
   expect(hostContract.changes.input.safeParse({ workspace: "/x", selection: { kind: "recent", count: 0 } }).success).toBe(false);
   expect(hostContract.changes.input.safeParse({ workspace: "/x", selection: { kind: "commit", sha: "--help" } }).success).toBe(false);
+  expect(hostContract.changes.input.safeParse({ workspace: "/x", selection: { kind: "since", sha: "HEAD~2" } }).success).toBe(false);
   expect(hostContract.patch.input.safeParse({ workspace: "/x", from: "a".repeat(40), to: "b".repeat(40), path: "../outside", previousPath: null }).success).toBe(false);
 });
 it("isolates a renamed file when its old path is reused", async () => {

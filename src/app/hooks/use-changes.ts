@@ -18,11 +18,11 @@ export interface Snapshot {
 }
 const message = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
 
-export function useChanges(threadId: string, scope: Scope, base: string, revision: number, count = 1, commit = "") {
+export function useChanges(threadId: string, scope: Scope, base: string, revision: number, startingCommit = "", commit = "") {
   const sdk = useSdk();
   const rpc = useRpc<typeof rpcContract>();
   const [state, setState] = useState<{ key: string; threadId?: string; environment?: Environment; automatic?: AutomaticBase; snapshot?: Snapshot; error?: string }>({ key: "" });
-  const key = JSON.stringify([threadId, scope, base, count, commit]);
+  const key = JSON.stringify([threadId, scope, base, startingCommit, commit]);
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
@@ -33,12 +33,12 @@ export function useChanges(threadId: string, scope: Scope, base: string, revisio
       if (!thread.environmentId) throw new Error("This thread has no workspace.");
       const environmentId = thread.environmentId;
       environment = await sdk.environments.get({ environmentId, signal });
-      if (scope === "commit" && !commit) {
+      if ((scope === "commit" && !commit) || (scope === "recent" && !startingCommit)) {
         if (!signal.aborted) setState({ key, threadId, environment });
         return;
       }
       if (scope === "recent" || scope === "commit") {
-        const selection = scope === "recent" ? { kind: "recent" as const, count } : { kind: "commit" as const, sha: commit };
+        const selection = scope === "recent" ? { kind: "since" as const, sha: startingCommit } : { kind: "commit" as const, sha: commit };
         const result = await rpc.call("committedChanges", { environmentId, selection });
         if (!signal.aborted) setState({ key, threadId, environment, snapshot: { environmentId, base: "", label: result.label, target: { type: "range", from: result.from, to: result.to }, files: result.files, initialPatches: [], truncated: result.truncated } });
         return;
@@ -67,6 +67,6 @@ export function useChanges(threadId: string, scope: Scope, base: string, revisio
     }
     load().catch(cause => { if (!signal.aborted) setState({ key, threadId, environment, automatic, error: message(cause) }); });
     return () => controller.abort();
-  }, [sdk, rpc, threadId, scope, base, key, revision, count, commit]);
+  }, [sdk, rpc, threadId, scope, base, key, revision, startingCommit, commit]);
   return state.key === key ? state : { key, environment: state.threadId === threadId ? state.environment : undefined, automatic: state.threadId === threadId ? state.automatic : undefined };
 }

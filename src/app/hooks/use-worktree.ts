@@ -21,11 +21,12 @@ export function useWorktree(environmentId: string, enabled: boolean, revision: n
   return state?.key === key ? state : undefined;
 }
 
-export function useWorktreeFile(environment: Environment, path: string, revision: number) {
+export function useWorktreeFile(environment: Environment, path: string, revision: number, enabled = true) {
   const sdk = useSdk();
   const key = JSON.stringify([environment.id, environment.hostId, environment.path, path]);
   const [state, setState] = useState<{ key: string; content?: string; notice?: string; error?: string }>();
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     (async () => {
       if (!environment.path || !validWorkspacePath(path)) throw new Error("Invalid workspace file path.");
@@ -38,6 +39,6 @@ export function useWorktreeFile(environment: Environment, path: string, revision
       else setState({ key, content: result.content });
     })().catch(cause => { if (!controller.signal.aborted) setState({ key, error: cause instanceof Error ? cause.message : String(cause) }); });
     return () => controller.abort();
-  }, [sdk, environment.id, environment.hostId, environment.path, path, revision, key]);
+  }, [sdk, environment.id, environment.hostId, environment.path, path, revision, key, enabled]);
   return state?.key === key ? state : undefined;
 }

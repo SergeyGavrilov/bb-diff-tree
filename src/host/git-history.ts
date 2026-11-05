@@ -5,7 +5,7 @@ import type { ChangedFile } from "../core/tree";
 class GitError extends Error {
   constructor(message: string, readonly code: unknown) { super(message); }
 }
-async function git(workspace: string, args: string[], signal?: AbortSignal): Promise<string> {
+export async function git(workspace: string, args: string[], signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = execFile("git", ["--no-pager", "-c", "core.quotePath=false", "-C", workspace, ...args], {
       encoding: "utf8", timeout: 20000, maxBuffer: 4 * 1024 * 1024, signal,
@@ -17,7 +17,7 @@ async function git(workspace: string, args: string[], signal?: AbortSignal): Pro
     child.stdin?.end();
   });
 }
-async function head(workspace: string, signal?: AbortSignal) {
+export async function head(workspace: string, signal?: AbortSignal) {
   await git(workspace, ["rev-parse", "--is-inside-work-tree"], signal);
   try { return (await git(workspace, ["rev-parse", "--verify", "--quiet", "HEAD"], signal)).trim(); }
   catch (error) { if (error instanceof GitError && error.code === 1) return null; throw error; }
@@ -66,8 +66,11 @@ export async function committedChanges(workspace: string, selection: CommitSelec
   const tip = await head(workspace, signal);
   if (!tip) throw new Error("No commits yet. Use Uncommitted to view working-copy changes.");
   const to = selection.kind === "commit" ? (await git(workspace, ["rev-parse", "--verify", `${selection.sha}^{commit}`], signal)).trim() : tip;
-  const count = selection.kind === "recent" ? selection.count : 1;
-  const ancestry = (await git(workspace, ["rev-list", "--first-parent", `--max-count=${count + 1}`, to, "--"], signal)).trim().split("\n");
+  const limit = selection.kind === "since" ? 201 : selection.kind === "recent" ? selection.count + 1 : 2;
+  const ancestry = (await git(workspace, ["rev-list", "--first-parent", `--max-count=${limit}`, to, "--"], signal)).trim().split("\n");
+  const startIndex = selection.kind === "since" ? ancestry.slice(0, 200).indexOf(selection.sha) : -1;
+  if (selection.kind === "since" && startIndex < 0) throw new Error("The starting commit is not in the 200 most recent first-parent commits on this branch. Choose another starting commit.");
+  const count = selection.kind === "since" ? startIndex + 1 : selection.kind === "recent" ? selection.count : 1;
   const included = Math.min(count, ancestry.length);
   const from = ancestry[count] ?? (await git(workspace, ["hash-object", "-t", "tree", "--stdin"], signal)).trim();
   const [names, statistics] = await Promise.all([
@@ -75,7 +78,7 @@ export async function committedChanges(workspace: string, selection: CommitSelec
     git(workspace, [...diffArgs, "--numstat", "-z", from, to, "--"], signal),
   ]);
   const allFiles = parseFiles(names, statistics);
-  const label = selection.kind === "commit" ? `Commit ${to.slice(0, 8)}` : `Last ${included === 1 ? "commit" : `${included} commits`} · ${to.slice(0, 8)}`;
+  const label = selection.kind === "commit" ? `Commit ${to.slice(0, 8)}` : selection.kind === "since" ? `From ${selection.sha.slice(0, 8)} to ${to.slice(0, 8)} · ${included} ${included === 1 ? "commit" : "commits"}` : `Last ${included === 1 ? "commit" : `${included} commits`} · ${to.slice(0, 8)}`;
   return { from, to, label, files: allFiles.slice(0, 10000), truncated: allFiles.length > 10000 };
 }
 export async function committedPatch(workspace: string, input: { from: string; to: string; path: string; previousPath: string | null }, signal?: AbortSignal) {

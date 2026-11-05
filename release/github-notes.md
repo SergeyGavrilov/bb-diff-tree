@@ -1,21 +1,21 @@
-# Diff Tree v0.1.2
+# Diff Tree v0.1.3
 
-Browse the full worktree and read unchanged files beside your changes.
+Compare image changes and keep your review context when switching chats.
 
-- Toggle **Worktree** to browse current files, including unchanged files. The button shows the active **Diff** or **Full tree** mode.
-- Read syntax-highlighted working-copy source with line numbers. Changed files offer **Diff** and **File** previews; the preview switch stays in place when changing modes.
-- Search paths on the workspace host, preserve separate folder expansion states, and add file mentions from either tree. Chat targets outside the comparison offer **View in worktree**.
-- Worktree browsing honors Git ignore rules and BB's exclusions. Results are limited to 10,000 paths per query, with a partial-list notice and search for additional paths.
-- Source previews load on selection with a 512 KiB limit and notices for binary, empty, oversized, or unreadable files. The native Open file action remains available.
+- Preview PNG, JPEG, GIF, WebP, BMP, ICO, AVIF and SVG files with **Before / After** images, transparency backgrounds, dimensions and **Fit / 100%** zoom. SVG retains a **Text diff** option.
+- Historical comparisons read both images from pinned Git revisions, including renamed files. Added or deleted images keep the available side visible. File mode and the full Worktree tree preview the current working-copy image.
+- Image previews are limited to **2 MiB per side** and the browser's supported decoders. Unsupported, oversized or unreadable sides have notices. No image service or new dependency is added.
+- Choose the starting commit for **Recent commits**, with SHA, subject and author, instead of entering a count. The combined diff includes that commit through HEAD, excludes working-copy changes, and stays anchored to the selected SHA as new commits arrive.
+- Remember comparison scope, commit selection, manual base, Worktree mode, layout and Diff/File preview per thread. Selected files, searches and expanded folders are restored independently for Changes and Full tree.
+- Stabilize full-file previews during scrolling and refreshes, avoiding transient missing-line errors. Files over 10,000 lines use complete plain text with line numbers.
+- Returning to a chat preserves its review state rather than replaying an older file navigation. UI preferences stay in this browser; file contents and chat drafts are not persisted by the view-state store.
 
-File previews always show the live working copy, including when comparing historical commits. No new settings, dependencies, external services, or repository writes are added.
+Requires BB 0.46.1+, Plugin SDK 0.6.49+, and Git on the workspace host for history. Git and file reads use the environment's enrolled host. No LSP service, new account, external service or repository writes are introduced.
 
-Requires BB 0.46.1+, Plugin SDK 0.6.49+, and Git on the workspace host for history.
-
-Install the release with:
+Install with:
 
 ```sh
 bb plugin install 'git:https://github.com/SergeyGavrilov/bb-diff-tree.git@^0.1.0'
 ```
 
-Existing Plugin Hub installs track the compatible `^0.1.0` range. Check for plugin updates in BB to select this release.
+Existing Plugin Hub installs track the compatible `^0.1.0` range. Check for plugin updates in BB to select this release. The marketplace overview update is reviewed separately from compatible tag selection.

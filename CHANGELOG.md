@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3 — 2026-11-05
+
+- Keep full-file previews stable during scrolling and refreshes, avoiding the host virtualized renderer’s transient missing-line error. Preserve BB code themes and line numbers; very long files use a plain-text preview.
+- Preview PNG, JPEG, GIF, WebP, BMP, ICO, AVIF and SVG changes with Before/After images, transparency backgrounds, dimensions and Fit / 100% zoom. Support historical comparisons, added/deleted sides and worktree images; keep SVG text diffs available.
+- Replace the recent-commit count input with a starting-commit picker showing SHA, subject, and author. Include that commit through HEAD, keep the starting SHA after new commits, and migrate saved Last N selections.
+- Remember comparison scope, commit count/selection, manual base, Worktree mode, diff layout, and Diff/File preview per thread across chat switches and app restarts.
+- Avoid replaying an older chat file navigation when returning to a viewer with a different comparison selected.
+- Restore selected files, path searches, and expanded/collapsed folders independently for Changes and Full tree, including after reopening a chat or restarting BB.
+
 ## 0.1.2 — 2026-10-23
 
 - A separate Worktree button for browsing the current environment's files, including unchanged files.

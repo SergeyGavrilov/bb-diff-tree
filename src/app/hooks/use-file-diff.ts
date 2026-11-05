@@ -50,7 +50,7 @@ async function readContents(sdk: Sdk, rpc: Rpc, snapshot: Snapshot, file: Change
   return { old, next };
 }
 
-export function useFileDiff(snapshot: Snapshot, file: ChangedFile | undefined) {
+export function useFileDiff(snapshot: Snapshot, file: ChangedFile | undefined, enabled = true) {
   const sdk = useSdk();
   const rpc = useRpc<typeof rpcContract>();
   const [state, setState] = useState<FileDiffState>();
@@ -59,7 +59,7 @@ export function useFileDiff(snapshot: Snapshot, file: ChangedFile | undefined) {
   const key = JSON.stringify([snapshot.environmentId, snapshot.target, snapshot.mergeBaseRef, file?.path, file?.previousPath, file?.changeKind, file?.binary, file?.loadMode]);
   const refreshing = state?.key === key && state.patch !== undefined;
   useEffect(() => {
-    if (!file || file.binary || file.loadMode === "too_large") return;
+    if (!enabled || !file || file.binary || file.loadMode === "too_large") return;
     const selectedFile = file;
     const controller = new AbortController();
     const signal = controller.signal;
@@ -83,6 +83,6 @@ export function useFileDiff(snapshot: Snapshot, file: ChangedFile | undefined) {
     return () => controller.abort();
     // `refreshing` describes the view at request start; completing a request
     // must not schedule another request.
-  }, [sdk, rpc, snapshot, file, key]);
+  }, [sdk, rpc, snapshot, file, key, enabled]);
   return state?.key === key ? state : undefined;
 }
